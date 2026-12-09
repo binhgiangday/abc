@@ -58,3 +58,18 @@ See the [geometry comparison](results/fixed_box/csv/geometry_comparison.csv),
 and [trajectory archives](results/fixed_box/trajectories).
 The new gyroid runs hold the transverse dimensions fixed during tension.
 The archived bulk and gyroid runs instead target zero transverse pressure.
+
+## Milestone 3 — microstructure during tension
+
+Analyze the two archived fixed-box trajectories with OVITO. Reuse the
+original model data files for the before-equilibration geometry comparison.
+
+```sh
+.venv/bin/python -m pip install -r requirements-analysis.txt
+QT_QPA_PLATFORM=offscreen OVITO_THREAD_COUNT=2 XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_microstructure.py
+```
+
+See the [per-frame CSV](results/microstructure/frames.csv),
+[evolution figure](results/microstructure/evolution.png), and the selected
+[80%](results/microstructure/gyroid_80_snapshots.png) and
+[20%](results/microstructure/gyroid_20_snapshots.png) snapshots.

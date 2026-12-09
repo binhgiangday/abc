@@ -486,3 +486,108 @@ hoặc lặp lại. Ảnh chụp bước 0 và chỉ báo lỗ không chứng mi
 hình học theo thời gian. Xem [bảng cơ tính](../results/fixed_box/csv/mechanical_comparison.csv),
 [log](../results/fixed_box/logs) và [quỹ đạo nén](../results/fixed_box/trajectories)
 cho Milestone 3. Dữ liệu Milestone 2 được giữ nguyên.
+
+# Milestone 3 — Diễn biến vi cấu trúc khi kéo gyroid Cu–Ni
+
+## 1. Dữ liệu và cách chạy
+
+Phân tích cả 21 khung đã lưu của mỗi mẫu gyroid 0.8 và 0.2 từ
+Milestone 2.1. Các khung cách nhau 250 bước, tương ứng 0.0125
+biến dạng kỹ thuật. Bước 0 là cấu hình sau cân bằng NVT. Dùng
+thêm hai file mô hình ban đầu để đo hình học trước cân bằng.
+Hai mẫu đều được kéo với hai cạnh ngang cố định. Không chạy thêm
+LAMMPS và không dùng đường bulk làm đối chứng vi cấu trúc.
+
+```sh
+XDG_CACHE_HOME=/tmp/abc-cache .venv/bin/python -m pip install ovito==3.17.2
+QT_QPA_PLATFORM=offscreen OVITO_THREAD_COUNT=2 XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_microstructure.py
+```
+
+[Script phân tích](../scripts/analyze_microstructure.py) dùng OVITO
+3.17.2. Mỗi khung được đối chiếu bước, ID, loại nguyên tử, điều kiện
+tuần hoàn, kích thước ngang và biến dạng. Ứng suất ở khung lệch với
+lưới thermo được nội suy tuyến tính theo bước và đánh dấu trong CSV.
+Đường chấm trong hình diễn biến dùng toàn bộ các điểm thermo gốc.
+
+## 2. Phương pháp
+
+- **CNA thích nghi** nhận dạng môi trường láng giềng FCC, HCP, BCC
+  và icosahedral. `Other` gồm môi trường không khớp mẫu, ví dụ
+  nguyên tử gần mặt lỗ, thiếu phối trí hoặc bị biến dạng mạnh.
+  Nhãn cục bộ BCC hay HCP riêng lẻ chưa đủ chứng minh chuyển pha.
+- **PTM và nhận dạng khuyết tật phẳng** dùng định hướng tinh thể
+  cục bộ để phân lớp các nguyên tử giống HCP. Bảng lưu số nguyên tử
+  ở lỗi xếp chồng nội tại (ISF), biên song tinh kết hợp, lỗi nhiều
+  lớp và nhóm chưa xác định. Tỷ lệ dùng tổng số nguyên tử làm mẫu số.
+  Lớp nhiều lớp không được đồng nhất với lỗi xếp chồng ngoại tại (ESF).
+- **DXA với mạng tham chiếu FCC** nhận dạng đường lệch và ghi tổng
+  chiều dài theo họ vector Burgers, gồm Shockley `1/6<112>`.
+  Mật độ đường trong CSV là tổng chiều dài chia cho toàn thể tích
+  hộp tức thời, gồm lỗ, với đơn vị Å⁻². Giá trị 0 là không phát hiện
+  đường trong khung. Độ tin cậy giảm khi ít vùng có trật tự tinh thể.
+- **Hình học lỗ** dùng khoảng cách tuần hoàn đến nguyên tử gần nhất
+  trên lưới tâm ô 32³. Báo tỷ lệ điểm xa hơn 4 Å, khoảng cách lớn
+  nhất và độ chồng lấp Jaccard với mặt nạ ban đầu tại cùng tọa độ
+  phân số. Tỷ lệ điểm là chỉ báo phụ thuộc ngưỡng và kích thước hộp.
+  Tính liên thông của **pha rắn** dùng cặp nguyên tử cách nhau tối đa
+  3 Å. Cụm rắn lớn nhất không mô tả tính liên thông của mạng lỗ.
+
+```python
+strain = (box[2] - reference[2]) / reference[2]
+mask = distances > 4
+length = lines.attributes["DislocationAnalysis.total_line_length"]
+```
+
+## 3. Kết quả đo
+
+| Mẫu | FCC lúc đầu kéo → cuối kéo | Điểm lưới xa >4 Å, ban đầu → đầu kéo → cuối kéo | Khoảng cách cực đại, đầu kéo → cuối kéo (Å) | Khung có đường DXA |
+|---|---:|---:|---:|---:|
+| Gyroid 0.8 | 61.90% → 23.58% | 0.391% → 0.327% → 6.818% | 4.74 → 7.95 | 21/21 |
+| Gyroid 0.2 | 0.00% → 0.00% | 38.080% → 55.783% → 68.024% | 16.57 → 22.18 | 0/21 |
+
+Cả hai mẫu giữ toàn bộ nguyên tử trong một cụm theo tiêu chí 3 Å ở
+mọi khung. Ở mẫu 0.8, tổng chiều dài DXA là **120.02 Å ngay trước
+khi kéo**. Khung gần đỉnh ứng suất nhất (ε = 0.1375, đỉnh thermo tại
+0.141) có 215.82 Å đường lệch, trong đó 204.21 Å thuộc họ Shockley.
+Chiều dài tổng đạt giá trị cao nhất quan sát được 229.40 Å ở
+ε = 0.1875, rồi còn 118.48 Å ở 0.25. Số nguyên tử được phân loại
+ISF tăng từ 49 ở đầu kéo, lên 178 ở khung gần đỉnh, và đạt cực đại
+331 ở ε = 0.20. Nhãn biên song tinh xuất hiện lần đầu trong khung
+0.0375, sau khung 0.025 chưa có nhãn. Với dữ liệu lấy mẫu hiện tại
+chỉ có thể khoanh khoảng, không xác định chính xác thời điểm xuất hiện.
+
+Ở mẫu 0.2, trên 99% nguyên tử được CNA gán `Other` ở mọi khung.
+PTM cùng bộ nhận dạng lỗi phẳng không gán ISF, biên song tinh hay
+lỗi nhiều lớp. DXA không trích xuất được đường nào. Chiều dài trích
+xuất bằng 0 được giữ trong CSV, còn kết luận về mật độ lệch vật lý
+là **N/A**. Vùng rỗng tăng kích thước trong khi pha rắn vẫn liên thông,
+phù hợp với sự tái sắp xếp hình học đã thấy khi cân bằng. Dữ liệu
+hiện có chưa đủ để xác định cơ chế trượt trong mẫu này.
+
+![Diễn biến cấu trúc, khuyết tật, ứng suất và chỉ báo lỗ](../results/microstructure/evolution.png)
+
+![Khung cấu hình của gyroid 0.8](../results/microstructure/gyroid_80_snapshots.png)
+
+![Khung cấu hình của gyroid 0.2](../results/microstructure/gyroid_20_snapshots.png)
+
+Các ảnh giữ cùng góc nhìn và giới hạn trục. Mỗi mẫu có ảnh mô hình
+ban đầu, khung bước 0, ba khung quanh đỉnh và khung cuối. Màu nguyên
+tử sau cân bằng theo CNA, đường đỏ biểu diễn DXA trong vùng hiển
+thị. Đọc số liệu đầy đủ trong [frames.csv](../results/microstructure/frames.csv).
+
+## 4. Diễn giải và giới hạn
+
+Ở mẫu 0.8, FCC giảm, ISF tăng và chiều dài DXA dao động sau đỉnh ứng
+suất. Diễn biến này cho thấy các thay đổi cùng xảy ra trong cửa sổ
+mềm hóa, chưa đủ để quy sự sụt ứng suất cho một họ lệch cụ thể.
+Mẫu 0.2 đã tái cấu trúc trước khi kéo, nên hai đường không đại
+diện cho một phép thay đổi riêng mật độ. Quỹ đạo có 21 khung, mỗi
+mẫu một seed và điều kiện ngang cố định. Không thể dùng chúng để
+kiểm định kết luận rằng gyroid loãng loại bỏ mềm hóa.
+
+CNA, phân loại lỗi phẳng và DXA theo hướng của Hình 5–9 trong bài
+*Mechanical behavior of high entropy alloys with gyroid nanostructures*
+(Nguyen và cộng sự). Mô hình Cu–Ni hiện tại là gyroid dạng lớp
+`|G| ≤ t`, còn bài dùng một miền `G ≤ t` và phân tích thanh–nút.
+Hộp Cu–Ni nhỏ hơn, tốc độ kéo nhanh hơn và ràng buộc ngang khác.
+Vì vậy các số liệu được diễn giải cho hai quỹ đạo Cu–Ni này.
