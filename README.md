@@ -11,7 +11,7 @@ To rebuild the PDF with Pandoc, XeLaTeX, and Noto Serif:
 
 ```sh
 cd report
-pandoc manuscript_vi.md --pdf-engine=xelatex -V mainfont='Noto Serif' -V geometry:margin=24mm -V fontsize=11pt -o manuscript_vi.pdf
+pandoc manuscript_vi.md --pdf-engine=xelatex -V mainfont='Noto Serif' -V geometry:margin=24mm -V fontsize=10pt -o manuscript_vi.pdf
 ```
 
 Milestone 1 generates periodic random FCC Cu₅₀Ni₅₀ bulk and sheet gyroids at
