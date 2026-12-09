@@ -17,3 +17,5 @@ npt_steps: 2000
 tensile_steps: 5000
 runs_per_condition: 1
 smoke_steps: 10
+thermo_every: 20
+trajectory_every: 250

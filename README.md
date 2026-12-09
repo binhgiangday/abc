@@ -23,5 +23,21 @@ and [20%](results/gyroid_20.log). Rerunning the commands replaces these outputs.
 
 [Step-by-step report in Vietnamese](report/step_by_step.md)
 
-The full equilibration and tensile schedule is recorded in [config.yaml](config.yaml)
-for later milestones. The smoke runs start at 300 K and integrate in NVE for 0.010 ps.
+## Milestone 2 — production tension
+
+Reuse existing `models/*.data` and `potentials/CuNi_v2.eam.alloy`. On a fresh
+checkout, run the potential download and model-generation commands above only
+for missing inputs. The production runner uses the pinned Linux LAMMPS and
+MPICH wheels and preserves existing per-model production logs and archives.
+
+```sh
+.venv/bin/python scripts/run_simulations.py
+XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_mechanics.py
+```
+
+See [mechanical properties](results/csv/mechanical_properties.csv),
+[equilibration checks](results/csv/stability.csv), [figures](figures),
+[raw production logs](results/logs), and the
+[Milestone 2 tutorial](report/step_by_step.md#milestone-2--mô-phỏng-kéo-và-cơ-tính).
+Each compressed trajectory contains sorted atom IDs, types, positions and box
+bounds for 21 frames, starting at the equilibrated configuration.
