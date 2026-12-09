@@ -1,0 +1,41 @@
+{
+  "bulk": {
+    "atoms": 6912,
+    "Cu": 3456,
+    "Ni": 3456,
+    "components": 1,
+    "largest_component": 6912,
+    "nearest_distance_angstrom": 2.5243712088359698,
+    "mass_density_g_cm3": 8.922481462634774,
+    "target_relative_density": 1.0,
+    "relative_density": 1.0,
+    "box_angstrom": 42.839999999999996,
+    "max_abs_gyroid_field": null
+  },
+  "gyroid_80": {
+    "atoms": 5530,
+    "Cu": 2765,
+    "Ni": 2765,
+    "components": 1,
+    "largest_component": 5530,
+    "nearest_distance_angstrom": 2.5243712088359698,
+    "mass_density_g_cm3": 7.138501517414685,
+    "target_relative_density": 0.8,
+    "relative_density": 0.8000578703703703,
+    "box_angstrom": 42.839999999999996,
+    "max_abs_gyroid_field": 1.2159258262890686
+  },
+  "gyroid_20": {
+    "atoms": 1382,
+    "Cu": 691,
+    "Ni": 691,
+    "components": 1,
+    "largest_component": 1382,
+    "nearest_distance_angstrom": 2.5243712088359698,
+    "mass_density_g_cm3": 1.7839799452200897,
+    "target_relative_density": 0.2,
+    "relative_density": 0.19994212962962962,
+    "box_angstrom": 42.839999999999996,
+    "max_abs_gyroid_field": 0.3124222244434807
+  }
+}

@@ -1,0 +1,19 @@
+lattice_angstrom: 3.57
+cells_per_axis: 12
+ni_fraction: 0.5
+seed: 2026
+gyroid_periods_per_axis: 1
+relative_densities:
+  bulk: 1.0
+  gyroid_80: 0.8
+  gyroid_20: 0.2
+temperature_kelvin: 300
+timestep_ps: 0.001
+strain_rate_per_ps: 0.05
+maximum_strain: 0.25
+minimization_max_iterations: 500
+nvt_steps: 1000
+npt_steps: 2000
+tensile_steps: 5000
+runs_per_condition: 1
+smoke_steps: 10

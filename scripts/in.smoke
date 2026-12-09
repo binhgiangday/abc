@@ -1,0 +1,13 @@
+units metal
+atom_style atomic
+boundary p p p
+read_data ${data_file}
+pair_style eam/alloy
+pair_coeff * * potentials/CuNi_v2.eam.alloy Cu Ni
+timestep ${dt}
+velocity all create ${temperature} ${seed} mom yes rot no dist gaussian
+fix integrate all nve
+thermo_style custom step atoms temp pe ke etotal press
+thermo 5
+thermo_modify lost error
+run ${steps}

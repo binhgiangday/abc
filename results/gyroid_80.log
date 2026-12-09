@@ -1,0 +1,70 @@
+LAMMPS (22 Jul 2025 - Update 4)
+  using 1 OpenMP thread(s) per MPI task
+units metal
+atom_style atomic
+boundary p p p
+read_data ${data_file}
+read_data models/gyroid_80.data
+Reading data file ...
+  orthogonal box = (0 0 0) to (42.84 42.84 42.84)
+  1 by 1 by 1 MPI processor grid
+  reading atoms ...
+  5530 atoms
+  read_data CPU = 0.009 seconds
+pair_style eam/alloy
+pair_coeff * * potentials/CuNi_v2.eam.alloy Cu Ni
+timestep ${dt}
+timestep 0.001
+velocity all create ${temperature} ${seed} mom yes rot no dist gaussian
+velocity all create 300 ${seed} mom yes rot no dist gaussian
+velocity all create 300 2026 mom yes rot no dist gaussian
+fix integrate all nve
+thermo_style custom step atoms temp pe ke etotal press
+thermo 5
+thermo_modify lost error
+run ${steps}
+run 10
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 8.4527
+  ghost atom cutoff = 8.4527
+  binsize = 4.22635, bins = 11 11 11
+  1 neighbor lists, perpetual/occasional/extra = 1 0 0
+  (1) pair eam/alloy, perpetual
+      attributes: half, newton on
+      pair build: half/bin/atomonly/newton
+      stencil: half/bin/3d
+      bin: standard
+Per MPI rank memory allocation (min/avg/max) = 5.642 | 5.642 | 5.642 Mbytes
+   Step        Atoms         Temp          PotEng         KinEng         TotEng         Press     
+         0        5530   300           -20725.659      214.4038      -20511.255      114.69782    
+         5        5530   291.51045     -20719.589      208.3365      -20511.252      372.50878    
+        10        5530   267.66425     -20702.539      191.29411     -20511.245      1159.5665    
+Loop time of 0.0990535 on 1 procs for 10 steps with 5530 atoms
+
+Performance: 8.723 ns/day, 2.751 hours/ns, 100.956 timesteps/s, 558.284 katom-step/s
+99.3% CPU use with 1 MPI tasks x 1 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 0.098116   | 0.098116   | 0.098116   |   0.0 | 99.05
+Neigh   | 0          | 0          | 0          |   0.0 |  0.00
+Comm    | 0.0002895  | 0.0002895  | 0.0002895  |   0.0 |  0.29
+Output  | 0.00012067 | 0.00012067 | 0.00012067 |   0.0 |  0.12
+Modify  | 0.00032188 | 0.00032188 | 0.00032188 |   0.0 |  0.32
+Other   |            | 0.0002057  |            |       |  0.21
+
+Nlocal:           5530 ave        5530 max        5530 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Nghost:           8791 ave        8791 max        8791 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+Neighs:         518416 ave      518416 max      518416 min
+Histogram: 1 0 0 0 0 0 0 0 0 0
+
+Total # of neighbors = 518416
+Ave neighs/atom = 93.746112
+Neighbor list builds = 0
+Dangerous builds = 0
+Total wall time: 0:00:00

@@ -1,0 +1,6 @@
+numpy==2.3.5
+scipy==1.17.0
+matplotlib==3.10.8
+PyYAML==6.0.3
+lammps==2025.7.22.4.0
+mpich==5.0.2
