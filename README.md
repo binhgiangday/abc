@@ -91,3 +91,18 @@ See the [comparison table](results/network_gyroid/csv/comparison.csv),
 [geometry](results/network_gyroid/geometry.png),
 [stress and microstructure comparison](results/network_gyroid/comparison.png),
 and [per-frame data](results/network_gyroid/csv/frames.csv).
+
+## Milestone 5 — node and strut regions
+
+Use the Milestone 4 one-sided models and archived trajectories with the same
+OVITO environment. The analysis tracks the original region of each atom and
+compares planar fault fractions in nodes and 45° and 90° strut regions.
+
+```sh
+QT_QPA_PLATFORM=offscreen OVITO_THREAD_COUNT=2 XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_node_strut.py
+```
+
+See [geometry fractions](results/node_strut/geometry.csv),
+[region labels](results/node_strut/regions.png),
+[fault evolution](results/node_strut/fault_evolution.png), and
+[regional counts per frame](results/node_strut/frames_by_region.csv).

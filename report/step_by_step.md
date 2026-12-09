@@ -737,3 +737,111 @@ khắc phục lỗi. Chỉ chạy lại phân tích trên quỹ đạo đã lưu
 [CSV từng khung](../results/network_gyroid/csv/frames.csv) ·
 [Log](../results/network_gyroid/logs) ·
 [Quỹ đạo mới](../results/network_gyroid/trajectories)
+
+# Milestone 5 — Định lượng vùng nút–thanh và khuyết tật
+
+## 1. Dữ liệu và câu hỏi
+
+Dùng hai mẫu **gyroid một phía** và 42 khung đã lưu ở Milestone 4.
+So sánh vùng nút và vùng thanh theo cách phân vùng của mục 3.4,
+Hình 10 trong bài của Nguyen và cộng sự. Sử dụng quỹ đạo ở 300 K,
+kéo theo z, hai cạnh ngang cố định. Không chạy thêm LAMMPS và
+không áp dụng cách phân vùng mạng này lên gyroid dạng tấm.
+
+```sh
+QT_QPA_PLATFORM=offscreen OVITO_THREAD_COUNT=2 XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_node_strut.py
+```
+
+## 2. Xác định hình học nút và thanh
+
+Trong ô tọa độ phân số, lấy các điểm ở bội lẻ của 1/8 có
+`G = −1.5` làm tâm lý tưởng của miền âm. Tám tâm có ba láng
+giềng gần nhất qua biên tuần hoàn. Mười hai dây cung nối tâm
+có độ dài `L√2/4 = 15.146 Å`, gồm tám dây 45° và bốn dây
+90° so với z. Đây là phương của dây cung trong cấu hình lý
+tưởng, chưa đo phương của thanh tức thời trong quá trình kéo.
+
+Với mỗi nút, giải bài toán tìm khoảng cách ngắn nhất đến mặt
+`G = t` bằng SLSQP với 26 điểm khởi tạo. Cả tám nút cho cùng
+bán kính trong sai số kiểm tra. Trong miền rắn lý tưởng,
+**hợp** các cầu nội tiếp là vùng nút. Cách lấy hợp tránh đếm
+hai lần phần chồng lấn, đặc biệt ở mẫu 0.8 có đường kính
+cầu lớn hơn khoảng cách hai tâm kề nhau. Miền rắn ngoài các
+cầu được quy về vùng thanh theo dây cung hữu hạn tuần hoàn
+gần nhất. Quy tắc dùng khoảng cách, nên nhãn thanh là một
+xấp xỉ hình học ở vùng tiếp giáp.
+
+```python
+boundary = {"type": "eq", "fun": lambda delta: gyroid_field(node + delta) - threshold}
+node_mask = tree.query(positions)[0] <= radius
+```
+
+Tính tỷ lệ thể tích trên lưới tâm ô 96³ và 128³ theo mặt
+liên tục. Sai khác tỷ lệ nút trong pha rắn giữa hai lưới là
+0.006 điểm phần trăm ở 0.8 và 0.30 điểm phần trăm ở 0.2.
+Lưới liên tục dùng toàn bộ miền `G ≤ t`, còn mẫu nguyên tử
+giữ một phần các điểm bằng ngưỡng để khớp mật độ. Vì vậy tỷ
+lệ thể tích lưới và tỷ lệ nguyên tử được báo riêng.
+
+| Mẫu | Bán kính cầu nút (Å) | Nút / thanh (% thể tích pha rắn) | Nút / thanh (% thể tích ô) | Số nguyên tử nút / thanh 45° / thanh 90° |
+|---|---:|---:|---:|---:|
+| Một phía 0.8 | 13.24 | 79.20 / 20.80 | 63.91 / 16.78 | 4424 / 738 / 368 |
+| Một phía 0.2 | 5.31 | 32.89 / 67.11 | 6.35 / 12.96 | 304 / 716 / 362 |
+
+Mẫu 0.8 thiên về nút theo cả hai thước đo. Mẫu 0.2 thiên về
+thanh, với 78.00% nguyên tử thuộc vùng thanh so với 67.11%
+thể tích liên tục. Chênh lệch này cho thấy ảnh hưởng của
+lưới FCC thưa ở ô 12a. Hai mức mật độ chỉ cho phép nhận diện
+sự khác nhau ở hai đầu dải, chưa xác định được mật độ chuyển
+tiếp ở giữa.
+
+![Phân vùng nguyên tử và dây cung nối tâm lý tưởng](../results/node_strut/regions.png)
+
+## 3. Khuyết tật theo vùng và diễn biến ứng suất
+
+Gán vùng cho từng ID từ mẫu **trước cân bằng**, rồi theo dõi
+cùng nhóm nguyên tử trong tất cả các khung. Nhãn cho biết
+nguồn gốc hình học của nguyên tử, kể cả khi nó đã dịch chuyển.
+Dùng PTM và bộ nhận dạng khuyết tật phẳng của OVITO 3.17.2.
+Tỷ lệ theo vùng bằng số nguyên tử thuộc ISF, biên song tinh
+kết hợp hoặc lỗi nhiều lớp chia cho **toàn bộ số nguyên tử
+của vùng đó**. Nhóm HCP chưa xác định được lưu riêng. Tổng
+các lớp qua ba vùng trùng kết quả Milestone 4 cho cả 42 khung,
+tạo 126 dòng số liệu.
+
+| Mẫu và khung | Nút | Thanh 45° | Thanh 90° |
+|---|---:|---:|---:|
+| 0.8, ε = 0.25 | 584 / 4424 (13.20%) | 12 / 738 (1.63%) | 10 / 368 (2.72%) |
+| 0.2, ε = 0 | 7 / 304 (2.30%) | 10 / 716 (1.40%) | 1 / 362 (0.28%) |
+| 0.2, ε = 0.175 | 7 / 304 (2.30%) | 39 / 716 (5.45%) | 0 / 362 (0.00%) |
+
+Ở 0.8, khung đầu có khuyết tật được gán ở vùng nút là
+ε = 0.125, rồi đến thanh 45° ở 0.1375 và thanh 90° ở 0.175.
+Đỉnh ứng suất nằm tại 0.135. Sau đỉnh, tỷ lệ vùng nút
+tăng rõ và đến cuối kéo nút chứa 584 trên tổng 606 nguyên tử
+được nhận dạng là khuyết tật phẳng. Vùng nút chứa 80% nguyên
+tử nhưng 96.37% số nguyên tử khuyết tật đã gán ở khung cuối.
+
+Ở 0.2, ba nhóm đã có nhãn khuyết tật ở bước 0, nên thứ tự
+phát sinh mới không thể xác định bằng lần xuất hiện đầu.
+Sau đỉnh ở ε = 0.126, thanh 45° có tỷ lệ lớn hơn thanh 90°
+ở nhiều khung. Ví dụ, tại ε = 0.175, tỷ lệ là 5.45% so với
+0%. Kết quả phù hợp với xu hướng khuyết tật tập trung ở
+nhóm thanh nghiêng trong lần chạy này. Chưa đo ứng suất cục
+bộ hay hướng thanh khi biến dạng, nên chưa kết luận rằng các
+thanh nghiêng chịu tải lớn hơn chỉ từ tỷ lệ khuyết tật.
+
+![Ứng suất và tỷ lệ khuyết tật theo vùng. Nét đứt đánh dấu đỉnh ứng suất.](../results/node_strut/fault_evolution.png)
+
+Mô hình 0.8 thiên về nút và giảm ứng suất sau đỉnh 37.13%.
+Mô hình 0.2 thiên về thanh và vẫn giảm 15.45% theo chỉ số
+Milestone 4. Diễn biến vùng đi cùng xu hướng này nhưng chưa
+chứng minh quan hệ nhân quả. Hai mô hình đồng thời khác mật
+độ, ứng suất dư và khả năng nhận dạng tinh thể. Dữ liệu chỉ
+có một hiện thực hợp kim mỗi mẫu, 21 khung mỗi quỹ đạo và
+ràng buộc ngang cố định.
+
+[Bảng hình học](../results/node_strut/geometry.csv) ·
+[Dây cung](../results/node_strut/centerlines.csv) ·
+[Nhãn theo ID](../results/node_strut/regions_by_atom.csv) ·
+[Số liệu từng khung](../results/node_strut/frames_by_region.csv)

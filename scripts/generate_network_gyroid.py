@@ -10,6 +10,11 @@ from generate import BASIS, validate, write_data
 MODELS = ("gyroid_80", "gyroid_20")
 
 
+def gyroid_field(fractional):
+    x, y, z = np.moveaxis(2 * np.pi * np.asarray(fractional), -1, 0)
+    return np.sin(x) * np.cos(y) + np.sin(y) * np.cos(z) + np.sin(z) * np.cos(x)
+
+
 def main():
     config = yaml.safe_load((ROOT / "config.yaml").read_text())
     controls = json.loads((ROOT / "results/models.json").read_text())
@@ -18,8 +23,7 @@ def main():
     box = cells * lattice
     origins = np.indices((cells,) * 3).reshape(3, -1).T
     sites = ((origins[:, None, :] + BASIS) * lattice).reshape(-1, 3)
-    x, y, z = (2 * np.pi * config["gyroid_periods_per_axis"] * sites / box).T
-    field = np.sin(x) * np.cos(y) + np.sin(y) * np.cos(z) + np.sin(z) * np.cos(x)
+    field = gyroid_field(config["gyroid_periods_per_axis"] * sites / box)
     ranked = np.round(field, 12)
     order = np.argsort(ranked, kind="stable")
     model_dir = ROOT / "models/network_gyroid"
