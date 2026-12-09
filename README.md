@@ -1,5 +1,19 @@
 # Mechanical Behavior of Cu–Ni Alloys with Gyroid Nanostructures
 
+## Research manuscript
+
+The Vietnamese manuscript synthesizes the six milestones, including matched
+mechanical comparisons, node–strut analysis, and limitations. Read the
+[PDF](report/manuscript_vi.pdf), edit the [Markdown source](report/manuscript_vi.md),
+or consult the [reproduction guide](report/step_by_step.md).
+
+To rebuild the PDF with Pandoc, XeLaTeX, and Noto Serif:
+
+```sh
+cd report
+pandoc manuscript_vi.md --pdf-engine=xelatex -V mainfont='Noto Serif' -V geometry:margin=24mm -V fontsize=11pt -o manuscript_vi.pdf
+```
+
 Milestone 1 generates periodic random FCC Cu₅₀Ni₅₀ bulk and sheet gyroids at
 relative densities of 0.80 and 0.20. An Onat–Durukanoğlu Cu–Ni EAM potential
 from NIST is used for a 10-step LAMMPS smoke run per model.
