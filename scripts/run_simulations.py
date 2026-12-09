@@ -18,21 +18,30 @@ POTENTIAL_SHA256 = "a2ef04844c5a222a3f3487f05db9790bb8d67e225664d4d35d98c8bff1c5
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fixed-box", action="store_true", help="Run only the two gyroids with fixed transverse dimensions")
-    fixed_box = parser.parse_args().fixed_box
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--fixed-box", action="store_true", help="Run the two sheet gyroids at fixed transverse dimensions")
+    modes.add_argument("--network-gyroid", action="store_true", help="Run the one-sided gyroids at fixed transverse dimensions")
+    args = parser.parse_args()
+    fixed_box = args.fixed_box or args.network_gyroid
     os.chdir(ROOT)
     config = yaml.safe_load(Path("config.yaml").read_text())
     models = ["bulk", *(name for name in config["relative_densities"] if name != "bulk")]
     output = Path("results/fixed_box" if fixed_box else "results")
+    model_dir = Path("models")
+    manifest_path = Path("results/models.json")
     input_script = "lammps/in.tensile_fixed_box" if fixed_box else "lammps/in.tensile"
     if fixed_box:
         models = ["gyroid_80", "gyroid_20"]
+    if args.network_gyroid:
+        output = Path("results/network_gyroid")
+        model_dir = Path("models/network_gyroid")
+        manifest_path = output / "models.json"
     potential = Path("potentials/CuNi_v2.eam.alloy")
     if hashlib.sha256(potential.read_bytes()).hexdigest() != POTENTIAL_SHA256:
         raise ValueError("Cu–Ni potential checksum mismatch")
-    manifest = json.loads(Path("results/models.json").read_text())
+    manifest = json.loads(manifest_path.read_text())
     for name in models:
-        path = Path(f"models/{name}.data")
+        path = model_dir / f"{name}.data"
         if f'\n{manifest[name]["atoms"]} atoms\n' not in path.read_text():
             raise ValueError(f"Unexpected atom count in {path}")
     strain = config["timestep_ps"] * config["tensile_steps"] * config["strain_rate_per_ps"]
@@ -60,7 +69,7 @@ def main():
         with TemporaryDirectory(prefix=f"{name}-", dir=trajectories) as directory:
             dump = Path(directory) / "frames.lammpstrj"
             variables = {
-                "data_file": f"models/{name}.data", "trajectory": dump,
+                "data_file": model_dir / f"{name}.data", "trajectory": dump,
                 "dt": config["timestep_ps"], "temperature": config["temperature_kelvin"],
                 "seed": config["seed"], "min_iterations": config["minimization_max_iterations"],
                 "nvt_steps": config["fixed_box_nvt_steps" if fixed_box else "nvt_steps"],

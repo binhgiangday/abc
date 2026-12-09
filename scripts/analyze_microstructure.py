@@ -34,7 +34,7 @@ def count_types(values, classes, prefix):
             for index, kind in enumerate(classes)}
 
 
-def collect(model, config, source, fixed):
+def collect(model, config, source, fixed, *, model_dir=ROOT / "models"):
     archive = fixed / "trajectories" / f"{model}.lammpstrj.gz"
     cna = import_file(archive, sort_particles=True)
     planar = import_file(archive, sort_particles=True)
@@ -48,7 +48,7 @@ def collect(model, config, source, fixed):
         input_crystal_structure=DislocationAnalysisModifier.Lattice.FCC
     ))
 
-    original = np.loadtxt((ROOT / "models" / f"{model}.data").read_text()
+    original = np.loadtxt((model_dir / f"{model}.data").read_text()
                           .split("Atoms # atomic")[1].splitlines())
     reference = np.full(3, source["box_angstrom"])
     count = source["atoms"]

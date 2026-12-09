@@ -1,0 +1,30 @@
+{
+  "gyroid_80": {
+    "atoms": 5530,
+    "Cu": 2765,
+    "Ni": 2765,
+    "components": 1,
+    "largest_component": 5530,
+    "nearest_distance_angstrom": 2.5243712088359698,
+    "mass_density_g_cm3": 7.138501517414685,
+    "relative_density": 0.8000578703703703,
+    "box_angstrom": 42.839999999999996,
+    "threshold": 0.933012701892,
+    "boundary_sites": 96,
+    "retained_boundary_sites": 26
+  },
+  "gyroid_20": {
+    "atoms": 1382,
+    "Cu": 691,
+    "Ni": 691,
+    "components": 1,
+    "largest_component": 1382,
+    "nearest_distance_angstrom": 2.5243712088359698,
+    "mass_density_g_cm3": 1.7839799452200897,
+    "relative_density": 0.19994212962962962,
+    "box_angstrom": 42.839999999999996,
+    "threshold": -0.933012701892,
+    "boundary_sites": 96,
+    "retained_boundary_sites": 70
+  }
+}

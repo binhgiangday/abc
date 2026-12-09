@@ -73,3 +73,21 @@ See the [per-frame CSV](results/microstructure/frames.csv),
 [evolution figure](results/microstructure/evolution.png), and the selected
 [80%](results/microstructure/gyroid_80_snapshots.png) and
 [20%](results/microstructure/gyroid_20_snapshots.png) snapshots.
+
+## Milestone 4 — one-sided versus sheet gyroids
+
+The one-sided models use the signed gyroid field and match the archived
+sheet controls in atom count, composition, cell size and fixed-transverse
+tension protocol. The runner reuses the verified potential and runs only
+the new models. Set up the simulation and analysis dependencies first.
+
+```sh
+XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/generate_network_gyroid.py
+.venv/bin/python scripts/run_simulations.py --network-gyroid
+QT_QPA_PLATFORM=offscreen OVITO_THREAD_COUNT=2 XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_network_gyroid.py
+```
+
+See the [comparison table](results/network_gyroid/csv/comparison.csv),
+[geometry](results/network_gyroid/geometry.png),
+[stress and microstructure comparison](results/network_gyroid/comparison.png),
+and [per-frame data](results/network_gyroid/csv/frames.csv).

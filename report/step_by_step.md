@@ -591,3 +591,149 @@ CNA, phân loại lỗi phẳng và DXA theo hướng của Hình 5–9 trong b�
 `|G| ≤ t`, còn bài dùng một miền `G ≤ t` và phân tích thanh–nút.
 Hộp Cu–Ni nhỏ hơn, tốc độ kéo nhanh hơn và ràng buộc ngang khác.
 Vì vậy các số liệu được diễn giải cho hai quỹ đạo Cu–Ni này.
+
+# Milestone 4 — Đối chứng gyroid một phía và gyroid dạng tấm
+
+## 1. Câu hỏi và thiết kế đối chứng
+
+Bản thảo của Nguyen và cộng sự giữ miền `G ≤ t` để tạo mạng gyroid.
+Các mẫu Cu–Ni ở Milestone 1–3 chọn `|G| ≤ t`, tức chọn một lớp
+quanh mặt giữa. Milestone này so sánh hai quy tắc cắt ở mật độ tương
+đối khoảng 0.8 và 0.2. Với mỗi cặp, giữ cùng số nguyên tử, tỷ lệ
+Cu:Ni, ô FCC, thế EAM, quy trình chuẩn bị và ràng buộc ngang.
+Dùng lại đường kéo dạng tấm ở Milestone 2.1 và chỉ chạy hai mẫu
+một phía mới. Cách này cô lập tốt hơn khác biệt hình học giữa các
+mẫu ban đầu, dù quá trình thư giãn có thể tạo cấu hình khác nhau.
+
+## 2. Tạo mẫu một phía
+
+Tính `G = sin(u)cos(v) + sin(v)cos(w) + sin(w)cos(u)` với
+`(u, v, w) = 2π(x, y, z)/L` và `L = 42.84 Å`. Xếp vị trí FCC
+theo **giá trị có dấu** của G, lấy đúng số vị trí của đối chứng.
+Với các điểm đồng hạng ở ngưỡng sau làm tròn 12 chữ số, giữ thứ tự
+lưới. Điều này có thể tạo bất đối xứng cục bộ trên mặt cắt và cần
+được ghi nhận khi ô chỉ rộng 12a. Dùng lại dãy loại nguyên tử của
+mẫu tấm theo thứ tự vị trí được chọn. Hai cấu hình có cùng số Cu/Ni
+và thứ tự gán, nhưng nguyên tố có thể nằm ở tọa độ khác nhau.
+
+```python
+field = np.sin(x) * np.cos(y) + np.sin(y) * np.cos(z) + np.sin(z) * np.cos(x)
+ranked = np.round(field, 12)
+order = np.argsort(ranked, kind="stable")
+selected = order[:count]
+```
+
+| Mẫu | Nguyên tử | Cu / Ni | Mật độ tương đối | Ngưỡng G | Điểm đồng hạng được giữ / tổng |
+|---|---:|---:|---:|---:|---:|
+| Một phía 0.8 | 5530 | 2765 / 2765 | 0.800058 | +0.933013 | 26 / 96 |
+| Một phía 0.2 | 1382 | 691 / 691 | 0.199942 | −0.933013 | 70 / 96 |
+
+Cả hai mạng ban đầu có một cụm thông theo láng giềng FCC tuần
+hoàn. Khoảng cách cặp gần nhất là 2.52437 Å. Xem
+[metadata mẫu](../results/network_gyroid/models.json).
+
+## 3. Quy trình mô phỏng và phân tích
+
+```sh
+XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/generate_network_gyroid.py
+.venv/bin/python scripts/run_simulations.py --network-gyroid
+QT_QPA_PLATFORM=offscreen OVITO_THREAD_COUNT=2 XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_network_gyroid.py
+```
+
+Runner xác minh SHA-256 của thế EAM và dùng lại
+[in.tensile_fixed_box](../lammps/in.tensile_fixed_box).
+`minimize` chạy CG tối đa 500 vòng, giữ hộp cố định.
+`fix nvt` điều nhiệt 300 K trong 3000 bước. Sau khi lưu cạnh
+tham chiếu, tiếp tục NVT khi `fix deform` kéo theo z ở
+0.05 ps⁻¹ đến 25% và giữ x/y cố định. Bước thời gian 0.001 ps.
+Ứng suất dọc hiệu dụng là `−Pzz/10000` GPa, gồm toàn thể tích
+hộp, và không trừ ứng suất dư. Thermo mỗi 20 bước, quỹ đạo
+mỗi 250 bước từ bước 0. Không dùng lại đường bulk điều áp
+ngang trong phép so sánh này.
+
+Phân tích lại cả bốn quỹ đạo bằng cùng bộ CNA, khuyết tật phẳng
+và DXA của Milestone 3. Chỉ báo lỗ vẫn là tỷ lệ điểm lưới 32³
+xa nguyên tử gần nhất hơn 4 Å. Bổ sung kiểm tra **chu trình xuyên
+qua biên tuần hoàn** của cụm rắn lớn nhất, với cạnh nối 3 Å.
+Khi duyệt đồ thị, lưu ảnh hộp của từng đỉnh. Nếu cùng một đỉnh
+đến được bằng một đường có độ dịch ảnh khác, chu trình quấn
+qua hộp theo trục tương ứng. Cụm đơn thuần chạm hai mặt hộp
+có thể không có chu trình quấn. Kiểm tra bằng dữ liệu tổng hợp
+phân biệt được cụm chỉ cắt qua mép, vòng quấn theo x, và lưới
+quấn theo cả xyz.
+
+## 4. Kết quả hình học và vi cấu trúc
+
+Cả hai mô phỏng mới đến 25% biến dạng, giữ đủ nguyên tử và
+21 khung mỗi mẫu. CG của mẫu 0.8 và 0.2 dừng theo ngưỡng năng
+lượng ở vòng 56 và 164. Nhiệt độ trung bình 0.5 ps cuối NVT
+lần lượt là 301.64 K và 301.41 K. Thời gian tổng lần lượt
+1 phút 35 giây và 18 giây, với một rank MPI. Không mất nguyên
+tử và không có lần dựng danh sách láng giềng nguy hiểm.
+
+| Mẫu | Điểm lưới >4 Å, tạo mẫu → sau NVT → cuối kéo | Khoảng cách cực đại, tạo mẫu → sau NVT → cuối kéo (Å) | FCC sau NVT → cuối kéo | Số khung có DXA |
+|---|---:|---:|---:|---:|
+| Tấm 0.8 | 0.39% → 0.33% → 6.82% | 4.78 → 4.74 → 7.95 | 61.90% → 23.58% | 21/21 |
+| Một phía 0.8 | 3.76% → 3.19% → 13.08% | 5.55 → 5.69 → 8.92 | 80.34% → 29.75% | 12/21 |
+| Tấm 0.2 | 38.08% → 55.78% → 68.02% | 8.98 → 16.57 → 22.18 | 0.00% → 0.00% | 0/21 |
+| Một phía 0.2 | 57.42% → 58.24% → 64.90% | 14.07 → 14.33 → 15.71 | 32.71% → 20.26% | 5/21 |
+
+Toàn bộ nguyên tử vẫn thuộc cụm lớn nhất ở cả 84 khung theo
+ngưỡng 3 Å. Cụm lớn nhất quấn qua cả x, y và z ở ba thời điểm
+kiểm tra của mỗi mẫu. Tại 0.2, mẫu một phía có khoảng rỗng lớn
+hơn ngay khi tạo, nhưng khoảng cách cực đại tăng ít hơn trong
+NVT, 14.07 → 14.33 Å so với 8.98 → 16.57 Å của mẫu tấm. Do đó
+so sánh **mức thay đổi từ ban đầu** bổ sung thông tin cho việc
+chỉ nhìn kích thước lỗ cuối cùng. Đây vẫn là chỉ báo hình học
+phụ thuộc lưới, ngưỡng và độ giãn dọc trục.
+
+DXA của mẫu một phía 0.8 bắt đầu phát hiện đường ở khung
+ε = 0.1125 (khung trước ε = 0.10 chưa có đường), đạt tổng
+chiều dài cực đại quan sát 453.96 Å. Mẫu một phía 0.2 xuất
+hiện đường đầu tiên trong khung ε = 0.075 (khung trước
+ε = 0.0625 chưa có), cực đại 9.13 Å. Mẫu tấm 0.2 có rất ít
+môi trường tinh thể nhận dạng được. Giá trị không phát hiện
+của DXA không xác nhận không có lệch mạng vật lý. Thời điểm
+nêu trên là lần nhận dạng trong các khung cách 0.0125 biến
+dạng, không phải thời điểm tạo mầm chính xác.
+
+![Hình học hai quy tắc cắt ở ba giai đoạn](../results/network_gyroid/geometry.png)
+
+## 5. So sánh cơ học dưới ràng buộc ngang giống nhau
+
+| Mẫu | Ứng suất dọc bước 0 (GPa) | Độ dốc đầu biểu kiến (GPa) | Chảy offset (GPa) | Đỉnh đo được (GPa) | Biến dạng tại đỉnh | Trung bình 20–25% (GPa) | Giảm tương đối sau đỉnh |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Tấm 0.8 | +2.324 | 82.29 | 4.87 | 8.98 | 0.141 | 6.11 | 31.99% |
+| Một phía 0.8 | −0.153 | 99.10 | 1.93 | 7.37 | 0.135 | 4.63 | 37.13% |
+| Tấm 0.2 | +0.590 | N/A | N/A | 0.698 | 0.041 | 0.487 | 30.20% |
+| Một phía 0.2 | +0.400 | N/A | N/A | 0.877 | 0.126 | 0.742 | 15.45% |
+
+Các đại lượng là đáp ứng đo được của từng cấu hình **sau NVT**.
+Đặc biệt, đỉnh và trung bình dòng của tấm 0.2 áp dụng cho mẫu đã
+tái cấu trúc. Fit tuyến tính 0–2% của cả hai mẫu 0.2 có R² thấp,
+nên độ dốc và chảy offset là N/A. Các độ dốc ở 0.8 là độ cứng
+dọc biểu kiến vì x/y bị giữ. Ở 0.8, tấm có đỉnh ứng suất tuyệt
+đối cao hơn nhưng cũng có ứng suất kéo dư lớn hơn. Mức tăng từ
+bước 0 đến đỉnh là 6.66 GPa ở tấm và 7.52 GPa ở mẫu một phía.
+Do đó thứ tự của hai đỉnh tuyệt đối không đồng nghĩa với thứ tự
+mức tăng ứng suất từ cấu hình cân bằng.
+
+![Ứng suất, chỉ báo lỗ, FCC và DXA của các cặp đối chứng](../results/network_gyroid/comparison.png)
+
+Ở 0.2, mẫu một phía đạt đỉnh muộn hơn và có mức giảm sau đỉnh
+nhỏ hơn tấm trong lần chạy này. Vẫn quan sát được giảm ứng suất
+sau đỉnh. Hai mức mật độ, một hiện thực hợp kim mỗi mẫu và ô
+12a chưa đủ để xác định quy luật theo mật độ. Các thay đổi về
+ứng suất dư và hình học sau NVT cùng góp phần vào đáp ứng.
+Milestone này chưa đo riêng thể tích thanh và nút, nên chưa
+thể quy kết sự khác biệt cho cơ chế thanh–nút của bài tham chiếu.
+
+Lần dựng hình đầu tiên bị lỗi vì Matplotlib cố sửa mảng kích
+thước hộp chỉ đọc từ OVITO. Truyền kích thước dưới dạng tuple
+khắc phục lỗi. Chỉ chạy lại phân tích trên quỹ đạo đã lưu.
+
+[Bảng cơ học](../results/network_gyroid/csv/comparison.csv) ·
+[Bảng hình học](../results/network_gyroid/csv/geometry.csv) ·
+[CSV từng khung](../results/network_gyroid/csv/frames.csv) ·
+[Log](../results/network_gyroid/logs) ·
+[Quỹ đạo mới](../results/network_gyroid/trajectories)
