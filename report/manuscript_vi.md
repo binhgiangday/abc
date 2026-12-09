@@ -102,6 +102,9 @@ Mỗi họ hình học có một hiện thực ở mỗi mật độ, hộp ch�
 
 Cấu hình chạy, lệnh, phương trình xử lý và kết quả từng giai đoạn được ghi trong [hướng dẫn tái lập](https://github.com/binhgiangday/abc/blob/milestone-6/report/step_by_step.md). Kho dữ liệu gồm mô hình tạo bằng mã, log LAMMPS, CSV, hình và quỹ đạo nén; bảng và hình trong bản thảo được tổng hợp từ các kết quả Milestone 1–6. [Kho GitHub](https://github.com/binhgiangday/abc/tree/milestone-6) · [Cấu hình chạy](https://github.com/binhgiangday/abc/blob/milestone-6/config.yaml)
 
+
+ewpage
+
 ## Tài liệu tham khảo
 
 1. V.-L. Nguyen, M.-Q. Doan, D. T. H. Hue, V.-H. Dinh và L. V. Lich, *Mechanical behavior of high entropy alloys with gyroid nanostructures*, bản thảo tham chiếu, 2024, mục 2 và 3.2–3.5.
