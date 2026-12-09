@@ -21,8 +21,9 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--fixed-box", action="store_true", help="Run the two sheet gyroids at fixed transverse dimensions")
     modes.add_argument("--network-gyroid", action="store_true", help="Run the one-sided gyroids at fixed transverse dimensions")
+    modes.add_argument("--stochastic-porous", action="store_true", help="Run the matched stochastic porous structures")
     args = parser.parse_args()
-    fixed_box = args.fixed_box or args.network_gyroid
+    fixed_box = args.fixed_box or args.network_gyroid or args.stochastic_porous
     os.chdir(ROOT)
     config = yaml.safe_load(Path("config.yaml").read_text())
     models = ["bulk", *(name for name in config["relative_densities"] if name != "bulk")]
@@ -32,9 +33,10 @@ def main():
     input_script = "lammps/in.tensile_fixed_box" if fixed_box else "lammps/in.tensile"
     if fixed_box:
         models = ["gyroid_80", "gyroid_20"]
-    if args.network_gyroid:
-        output = Path("results/network_gyroid")
-        model_dir = Path("models/network_gyroid")
+    if args.network_gyroid or args.stochastic_porous:
+        family = "network_gyroid" if args.network_gyroid else "stochastic_porous"
+        output = Path("results") / family
+        model_dir = Path("models") / family
         manifest_path = output / "models.json"
     potential = Path("potentials/CuNi_v2.eam.alloy")
     if hashlib.sha256(potential.read_bytes()).hexdigest() != POTENTIAL_SHA256:

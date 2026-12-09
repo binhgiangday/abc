@@ -845,3 +845,133 @@ ràng buộc ngang cố định.
 [Dây cung](../results/node_strut/centerlines.csv) ·
 [Nhãn theo ID](../results/node_strut/regions_by_atom.csv) ·
 [Số liệu từng khung](../results/node_strut/frames_by_region.csv)
+
+# Milestone 6 — So sánh gyroid và cấu trúc rỗng ngẫu nhiên
+
+## 1. Thiết kế đối chứng
+
+Theo mục 3.5 và Hình 11 của bài Nguyen và cộng sự, so sánh gyroid trật
+tự với cấu trúc rỗng ngẫu nhiên ở cùng mật độ. Dùng lại hai mẫu gyroid
+một phía ở Milestone 4. Hai mẫu mới giữ cùng số nguyên tử, tỷ lệ Cu:Ni,
+ô lập phương 42.84 Å, thế EAM và quy trình kéo. Không chạy lại đối chứng
+gyroid. Bài tham chiếu tạo cấu trúc ngẫu nhiên bằng phương trình
+Cahn–Hilliard phi tuyến. Ở đây dùng trường Gaussian tuần hoàn lọc
+phổ để tạo mẫu so sánh nhanh. Bộ lọc ưu tiên độ dài sóng của mode
+gyroid, chưa khớp chính xác phân bố đường kính lỗ hay bề dày vật liệu.
+
+## 2. Tạo cấu trúc ngẫu nhiên và kiểm tra hai pha
+
+Trên lưới 24³ trùng với bước nửa hằng số mạng FCC, tạo nhiễu Gaussian,
+biến đổi Fourier, nhân với trọng số `exp(−0.5 ((|k| − √2)/0.35)²)`
+và đặt mode DC bằng 0. Biến đổi ngược rồi chia cho độ lệch chuẩn
+trường. Cắt theo thứ hạng tại các vị trí FCC để lấy đúng số nguyên tử
+của gyroid. Dùng cùng một trường ở hai ngưỡng và gán đúng dãy loại
+nguyên tử đối chứng theo thứ tự vị trí được giữ.
+
+```python
+weights = np.exp(-.5 * ((radius - SHELL_CENTER) / SHELL_WIDTH)**2)
+weights[0, 0, 0] = 0
+field = np.fft.ifftn(np.fft.fftn(noise) * weights).real
+```
+
+Kiểm tra độc lập vị trí giữ lại và vị trí FCC bỏ trống, với bán kính
+nối 1.05 lần khoảng cách láng giềng FCC gần nhất. Mỗi tập phải có
+một cụm và có chu trình quấn với thành phần khác 0 theo x, y, z.
+Duyệt hạt giống từ 2026 và giữ trường đầu tiên thỏa tiêu chí đồng
+thời ở hai mật độ. Seed 2040 đạt yêu cầu ở ứng viên thứ 15. Đây là
+kiểm tra hình học trước mô phỏng, không dùng đáp ứng kéo để chọn
+mẫu. Tính liên thông của các site bỏ trống là chỉ báo rời rạc của
+mạng lỗ ban đầu, chưa đo liên thông của lỗ trong quỹ đạo biến dạng.
+
+| Mẫu | Số nguyên tử Cu / Ni | Mật độ tương đối | Ngưỡng trường cao nhất giữ lại |
+|---|---:|---:|---:|
+| Ngẫu nhiên 0.8 | 2765 / 2765 | 0.800058 | +0.914036 |
+| Ngẫu nhiên 0.2 | 691 / 691 | 0.199942 | −0.928693 |
+
+## 3. Mô phỏng và xử lý quỹ đạo
+
+```sh
+QT_QPA_PLATFORM=offscreen XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/generate_stochastic_porous.py
+.venv/bin/python scripts/run_simulations.py --stochastic-porous
+QT_QPA_PLATFORM=offscreen OVITO_THREAD_COUNT=2 XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_network_gyroid.py --stochastic-porous
+```
+
+Runner xác minh checksum của thế Cu–Ni EAM và tái sử dụng
+[in.tensile_fixed_box](../lammps/in.tensile_fixed_box). Cực tiểu hóa CG
+tối đa 500 vòng ở thể tích cố định, 3000 bước NVT ở 300 K, sau đó kéo
+z trong 5000 bước với x/y cố định. Dùng bước thời gian 0.001 ps,
+tốc độ biến dạng 0.05 ps⁻¹, thermo mỗi 20 bước và quỹ đạo mỗi 250
+bước. Ứng suất hiệu dụng tính bằng `−Pzz/10000` GPa trên toàn thể
+tích hộp. Chỉ số giảm sau đỉnh dùng trung bình ứng suất 20–25% nếu
+đỉnh nằm trước cửa sổ này. Giá trị N/A giữ nguyên khi thiếu điều kiện
+ước lượng.
+
+Phân tích cả bốn quỹ đạo bằng cùng thước đo của Milestone 4.
+So sánh đường kéo, hình thái, tỷ lệ FCC theo CNA và chiều dài lệch
+mạng nhận dạng bằng DXA. Chỉ báo lỗ là tỷ lệ điểm trên lưới 32³
+cách nguyên tử gần nhất hơn 4 Å. Điều kiện ngang, biến dạng và
+thành phần được kiểm tra trước khi tổng hợp.
+
+## 4. Kết quả cơ học
+
+Cả hai mô phỏng mới hoàn thành 5000 bước kéo đến ε = 0.25, giữ
+5530 và 1382 nguyên tử, lưu 21 khung mỗi mẫu. CG ở mẫu ngẫu nhiên
+0.8 dừng theo ngưỡng năng lượng tại vòng 54. Mẫu 0.2 dừng tại
+giới hạn 500 vòng. Nhiệt độ trung bình 0.5 ps cuối NVT lần lượt
+là 300.34 K và 300.73 K. Tổng thời gian trên một rank MPI là
+1 phút 34 giây và 20 giây. Không có lần dựng danh sách láng giềng
+nguy hiểm được báo trong log.
+
+| Mẫu | Ứng suất dư dọc (GPa) | Độ dốc biểu kiến (GPa) | Chảy offset (GPa) | Đỉnh (GPa) | ε tại đỉnh | Trung bình 20–25% (GPa) | Giảm sau đỉnh |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Gyroid 0.8 | −0.153 | 99.10 | 1.93 | 7.37 | 0.135 | 4.63 | 37.13% |
+| Ngẫu nhiên 0.8 | −0.266 | 95.59 | 1.78 | 7.94 | 0.148 | 5.27 | 33.57% |
+| Gyroid 0.2 | +0.400 | N/A | N/A | 0.877 | 0.126 | 0.742 | 15.45% |
+| Ngẫu nhiên 0.2 | +0.214 | N/A | N/A | 0.443 | 0.097 | 0.327 | 26.10% |
+
+Ở 0.8, gyroid có độ dốc ban đầu và ứng suất chảy offset cao hơn
+một ít, còn mẫu ngẫu nhiên có đỉnh cao hơn khoảng 7.7%. Ở 0.2,
+đỉnh gyroid gần gấp đôi mẫu ngẫu nhiên. Nếu trừ ứng suất dư khi
+so sánh mức tăng từ bước 0 đến đỉnh, gyroid 0.2 tăng 0.477 GPa
+và mẫu ngẫu nhiên tăng 0.229 GPa. Cả hai đường 0.2 có R² thấp
+trong vùng fit 0–2%, nên chưa so sánh được độ dốc và giới hạn
+chảy offset. Giữ nguyên ứng suất dư trên đồ thị chính.
+
+Mục 3.5 của bài tham chiếu thấy gyroid HEA có đỉnh cao hơn đối
+chứng ngẫu nhiên ở cả hai mật độ. Thứ tự đỉnh ở 0.2 của Cu–Ni
+phù hợp về chiều, còn 0.8 cho thứ tự ngược lại trong cặp này.
+Vật liệu, kiểu tạo lỗ, kích thước ô, tốc độ kéo và điều kiện
+biên khác bài gốc. Mỗi họ hình học mới chỉ có một hiện thực
+được chọn theo tiêu chí liên thông, nên các kết quả là đối chiếu
+giữa các mẫu cụ thể.
+
+## 5. Hình học và vi cấu trúc
+
+| Mẫu | Điểm lưới xa >4 Å, đầu kéo → cuối kéo | Khoảng rỗng cực đại, đầu kéo → cuối kéo (Å) | FCC đầu kéo → cuối kéo | Quấn pha rắn ở 25% |
+|---|---:|---:|---:|---|
+| Gyroid 0.8 | 3.19% → 13.08% | 5.69 → 8.92 | 80.34% → 29.75% | xyz |
+| Ngẫu nhiên 0.8 | 4.86% → 14.39% | 8.55 → 11.98 | 81.14% → 31.63% | xyz |
+| Gyroid 0.2 | 58.24% → 64.90% | 14.33 → 15.71 | 32.71% → 20.26% | xyz |
+| Ngẫu nhiên 0.2 | 60.57% → 68.16% | 15.30 → 18.83 | 25.47% → 21.13% | yz |
+
+Ở mẫu ngẫu nhiên 0.2, pha rắn vẫn là một cụm tại 25% nhưng
+không còn chu trình quấn theo x theo bán kính nối 3 Å. Duy
+trì một cụm và duy trì đường quấn theo mỗi phương là hai
+đặc trưng khác nhau. Kiểm tra ba cấu hình chỉ cho biết sự
+thay đổi xảy ra giữa đầu và cuối kéo. Chưa đo trực tiếp
+vai trò của mất quấn x đối với đỉnh ứng suất dọc z.
+
+DXA nhận dạng đường ở 16/21 khung ngẫu nhiên 0.8 và 4/21
+khung ngẫu nhiên 0.2, so với 12/21 và 5/21 ở gyroid. Vì phần
+FCC của các mẫu loãng đã thấp từ đầu kéo, độ dài nhận dạng
+không nên dùng như số đo toàn bộ lệch mạng vật lý.
+
+![So sánh hình học qua ba giai đoạn](../results/stochastic_porous/geometry.png)
+
+![So sánh đường kéo, lỗ, FCC và DXA](../results/stochastic_porous/comparison.png)
+
+[Bảng cơ học](../results/stochastic_porous/csv/comparison.csv) ·
+[Bảng hình học](../results/stochastic_porous/csv/geometry.csv) ·
+[CSV từng khung](../results/stochastic_porous/csv/frames.csv) ·
+[Log](../results/stochastic_porous/logs) ·
+[Quỹ đạo mới](../results/stochastic_porous/trajectories)

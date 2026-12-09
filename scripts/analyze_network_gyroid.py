@@ -1,4 +1,5 @@
-"""Compare one-sided and sheet gyroids at identical density and loading."""
+"""Compare matched porous Cu–Ni models at identical loading."""
+import argparse
 import json
 
 import numpy as np
@@ -10,14 +11,13 @@ from analyze_mechanics import write_csv
 from analyze_microstructure import collect
 
 MODELS = ("gyroid_80", "gyroid_20")
-TOPOLOGIES = ("sheet", "network")
-COLORS = {"sheet": "#39658c", "network": "#b74828"}
+COLORS = {"sheet": "#39658c", "network": "#b74828", "stochastic": "#237c64"}
 
 
-def spanning_axes(positions, box):
+def spanning_axes(positions, box, cutoff=3.0):
     """Find directions wound by periodic cycles in the largest solid component."""
     positions = positions % box
-    pairs = cKDTree(positions, boxsize=box).query_pairs(3.0, output_type="ndarray")
+    pairs = cKDTree(positions, boxsize=box).query_pairs(cutoff, output_type="ndarray")
     shifts = -np.rint((positions[pairs[:, 1]] - positions[pairs[:, 0]]) / box).astype(int)
     neighbors = [[] for _ in positions]
     for (a, b), shift in zip(pairs, shifts):
@@ -74,11 +74,11 @@ def read_protocol(directory, name, config, source):
     return stages, strain, -tensile[7] / 1e4
 
 
-def plot_comparison(output, collected):
+def plot_comparison(output, collected, topologies):
     fig, axes = plt.subplots(4, 2, figsize=(11, 10), sharex=True, layout="constrained")
     for column, name in enumerate(MODELS):
         axes[0, column].set_title(name.replace("gyroid_", "") + "% relative density")
-        for topology in TOPOLOGIES:
+        for topology in topologies:
             frames, _, initial, stress = collected[name, topology]
             x = [row["strain"] for row in frames]
             color = COLORS[topology]
@@ -97,15 +97,15 @@ def plot_comparison(output, collected):
     for axis, label in zip(axes[:, 0], ("Axial stress (GPa)", "Grid points >4 Å (%)",
                                        "FCC by CNA (%)", "Detected DXA length (Å)")):
         axis.set_ylabel(label)
-    fig.suptitle("Matched Cu–Ni gyroids · fixed transverse dimensions")
+    fig.suptitle("Matched porous Cu–Ni models · fixed transverse dimensions")
     fig.savefig(output / "comparison.png", dpi=150)
     plt.close(fig)
 
 
-def plot_geometry(output, collected):
+def plot_geometry(output, collected, topologies):
     fig, axes = plt.subplots(4, 3, figsize=(11, 12), subplot_kw={"projection": "3d"})
     fig.subplots_adjust(top=.94, bottom=.02, hspace=.15, wspace=.05)
-    for row, (name, topology) in enumerate((name, kind) for name in MODELS for kind in TOPOLOGIES):
+    for row, (name, topology) in enumerate((name, kind) for name in MODELS for kind in topologies):
         snapshots = collected[name, topology][1]
         box_limit = snapshots[-1][2]
         for column, (axis, index) in enumerate(zip(axes[row], (0, 1, -1))):
@@ -125,32 +125,40 @@ def plot_geometry(output, collected):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stochastic-porous", action="store_true",
+                        help="Compare network gyroids and stochastic porous structures")
+    args = parser.parse_args()
     config = yaml.safe_load((ROOT / "config.yaml").read_text())
     results = ROOT / "results"
-    output = results / "network_gyroid"
+    datasets = {
+        "sheet": (results / "fixed_box", ROOT / "models", results / "models.json"),
+        "network": (results / "network_gyroid", ROOT / "models/network_gyroid",
+                    results / "network_gyroid/models.json"),
+        "stochastic": (results / "stochastic_porous", ROOT / "models/stochastic_porous",
+                       results / "stochastic_porous/models.json"),
+    }
+    topologies = ("network", "stochastic") if args.stochastic_porous else ("sheet", "network")
+    control_topology, candidate = topologies
+    output = datasets[candidate][0]
     csv_dir = output / "csv"
     csv_dir.mkdir(exist_ok=True)
-    manifests = {
-        "sheet": json.loads((results / "models.json").read_text()),
-        "network": json.loads((output / "models.json").read_text()),
-    }
+    manifests = {topology: json.loads(datasets[topology][2].read_text()) for topology in topologies}
     collected, summary, geometry, all_frames = {}, [], [], []
     for name in MODELS:
-        for topology in TOPOLOGIES:
-            network = topology == "network"
-            directory = output if network else results / "fixed_box"
+        for topology in topologies:
+            directory, model_dir, _ = datasets[topology]
             source = manifests[topology][name]
-            control = manifests["sheet"][name]
+            control = manifests[control_topology][name]
             for key in ("atoms", "Cu", "Ni", "relative_density", "box_angstrom"):
                 np.testing.assert_allclose(source[key], control[key], atol=1e-9, rtol=0)
             stages, strain, stress = read_protocol(directory, name, config, source)
             tensile = stages["TENSILE"]
-            if network:
+            if topology == candidate:
                 write_csv(csv_dir / f"{name}_stress_strain.csv", ["step", "engineering_strain", "stress_gpa"],
                           zip(tensile[0].astype(int), strain, stress))
                 write_csv(csv_dir / f"{name}_thermo.csv", ["stage", *FIELDS],
                           ([stage, *row] for stage, data in stages.items() for row in data.T))
-            model_dir = ROOT / ("models/network_gyroid" if network else "models")
             frames, snapshots, initial, raw_stress = collect(name, config, source, directory,
                                                             model_dir=model_dir)
             np.testing.assert_allclose(raw_stress[:, 1:], np.column_stack((strain, stress)), atol=1e-9, rtol=0)
@@ -189,8 +197,8 @@ def main():
     save_table(csv_dir / "comparison.csv", summary)
     save_table(csv_dir / "geometry.csv", geometry)
     save_table(csv_dir / "frames.csv", all_frames)
-    plot_comparison(output, collected)
-    plot_geometry(output, collected)
+    plot_comparison(output, collected, topologies)
+    plot_geometry(output, collected, topologies)
     print(f"Compared {len(all_frames)} frames across {len(summary)} trajectories")
 
 

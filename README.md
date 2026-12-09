@@ -106,3 +106,18 @@ See [geometry fractions](results/node_strut/geometry.csv),
 [region labels](results/node_strut/regions.png),
 [fault evolution](results/node_strut/fault_evolution.png), and
 [regional counts per frame](results/node_strut/frames_by_region.csv).
+
+## Milestone 6 — gyroid versus stochastic porous morphology
+
+Generate a periodic Gaussian random-field comparator at each archived
+one-sided gyroid atom count. Use the same fixed-transverse tensile protocol
+and reuse the gyroid logs, models and trajectories.
+
+```sh
+QT_QPA_PLATFORM=offscreen XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/generate_stochastic_porous.py
+.venv/bin/python scripts/run_simulations.py --stochastic-porous
+QT_QPA_PLATFORM=offscreen OVITO_THREAD_COUNT=2 XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_network_gyroid.py --stochastic-porous
+```
+
+See the [comparison table](results/stochastic_porous/csv/comparison.csv),
+[geometry](results/stochastic_porous/geometry.png) and [curves](results/stochastic_porous/comparison.png).
