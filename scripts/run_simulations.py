@@ -1,4 +1,5 @@
 """Run production in bulk-first order, preserving completed and failed runs."""
+import argparse
 import gzip
 import hashlib
 import json
@@ -16,9 +17,16 @@ POTENTIAL_SHA256 = "a2ef04844c5a222a3f3487f05db9790bb8d67e225664d4d35d98c8bff1c5
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fixed-box", action="store_true", help="Run only the two gyroids with fixed transverse dimensions")
+    fixed_box = parser.parse_args().fixed_box
     os.chdir(ROOT)
     config = yaml.safe_load(Path("config.yaml").read_text())
     models = ["bulk", *(name for name in config["relative_densities"] if name != "bulk")]
+    output = Path("results/fixed_box" if fixed_box else "results")
+    input_script = "lammps/in.tensile_fixed_box" if fixed_box else "lammps/in.tensile"
+    if fixed_box:
+        models = ["gyroid_80", "gyroid_20"]
     potential = Path("potentials/CuNi_v2.eam.alloy")
     if hashlib.sha256(potential.read_bytes()).hexdigest() != POTENTIAL_SHA256:
         raise ValueError("Cu–Ni potential checksum mismatch")
@@ -30,8 +38,8 @@ def main():
     strain = config["timestep_ps"] * config["tensile_steps"] * config["strain_rate_per_ps"]
     if abs(strain - config["maximum_strain"]) > 1e-12 or config["runs_per_condition"] != 1:
         raise ValueError("Inconsistent single-run tensile schedule")
-    logs = Path("results/logs")
-    trajectories = Path("results/trajectories")
+    logs = output / "logs"
+    trajectories = output / "trajectories"
     logs.mkdir(parents=True, exist_ok=True)
     trajectories.mkdir(parents=True, exist_ok=True)
     environment = os.environ.copy()
@@ -55,12 +63,14 @@ def main():
                 "data_file": f"models/{name}.data", "trajectory": dump,
                 "dt": config["timestep_ps"], "temperature": config["temperature_kelvin"],
                 "seed": config["seed"], "min_iterations": config["minimization_max_iterations"],
-                "nvt_steps": config["nvt_steps"], "npt_steps": config["npt_steps"],
+                "nvt_steps": config["fixed_box_nvt_steps" if fixed_box else "nvt_steps"],
                 "strain_rate": config["strain_rate_per_ps"], "tensile_steps": config["tensile_steps"],
                 "thermo_every": config["thermo_every"], "dump_every": config["trajectory_every"],
             }
+            if not fixed_box:
+                variables["npt_steps"] = config["npt_steps"]
             command = [
-                str(Path(sys.prefix) / "bin/lmp"), "-in", "lammps/in.tensile",
+                str(Path(sys.prefix) / "bin/lmp"), "-in", input_script,
                 "-log", str(log), "-screen", "none", "-nonbuf",
             ]
             for key, value in variables.items():

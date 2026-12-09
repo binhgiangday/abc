@@ -1,0 +1,33 @@
+units metal
+atom_style atomic
+boundary p p p
+read_data ${data_file}
+pair_style eam/alloy
+pair_coeff * * potentials/CuNi_v2.eam.alloy Cu Ni
+timestep ${dt}
+thermo ${thermo_every}
+thermo_style custom step atoms temp pe etotal pxx pyy pzz lx ly lz vol density
+thermo_modify lost error format float %.12g
+
+print "STAGE MINIMIZE"
+min_style cg
+minimize 1.0e-10 1.0e-6 ${min_iterations} $(10*v_min_iterations)
+
+print "STAGE NVT"
+velocity all create ${temperature} ${seed} mom yes rot no dist gaussian
+fix equilibrate all nvt temp ${temperature} ${temperature} 0.1
+run ${nvt_steps}
+unfix equilibrate
+
+reset_timestep 0
+variable lx0 equal $(lx:%.16g)
+variable ly0 equal $(ly:%.16g)
+variable lz0 equal $(lz:%.16g)
+print "REFERENCE ${lx0} ${ly0} ${lz0}"
+
+print "STAGE TENSILE"
+fix tensile_thermostat all nvt temp ${temperature} ${temperature} 0.1
+fix stretch all deform 1 z erate ${strain_rate} units box remap x
+dump frames all custom ${dump_every} ${trajectory} id type x y z
+dump_modify frames sort id format float %.7f
+run ${tensile_steps}

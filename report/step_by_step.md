@@ -325,3 +325,164 @@ kéo và tham chiếu bình phương nằm trong [results/csv](../results/csv).
 Các file [quỹ đạo nén](../results/trajectories) chứa đủ 21 khung mỗi mẫu
 để phân tích tiếp, gồm cấu hình cân bằng ở bước 0. Có thể đọc bằng
 `gzip -dc results/trajectories/bulk.lammpstrj.gz`.
+
+# Milestone 2.1 — Cân bằng gyroid với hộp cố định
+
+## 1. Tại sao thử thay đổi quy trình
+
+Trong Milestone 2, `fix npt ... iso 0.0 0.0 1.0` cho phép ba cạnh hộp
+co giãn đồng đều để điều chỉnh áp suất trung bình về 0 bar. Nguyên tử
+ở bề mặt lỗ có ít láng giềng hơn trong khối đặc. Tái cấu trúc bề mặt
+có thể giảm năng lượng trong khi bộ điều áp cho phép hộp co dưới
+áp suất kéo. Hai hiệu ứng này phù hợp với thể tích giảm và mật độ
+`m/V` tăng đã quan sát. Log không tách riêng đóng góp của từng cơ
+chế, và gyroid 20% vẫn biến động mạnh khi NPT kết thúc.
+
+NVT giữ số nguyên tử và thể tích cố định, dùng bộ điều nhiệt để kiểm
+soát nhiệt độ. Áp suất là kết quả đo. NPT kiểm soát nhiệt độ và áp
+suất mục tiêu, cho phép thể tích thay đổi. Ở Milestone 2.1, giữ thể
+tích toàn hộp trong giai đoạn chuẩn bị loại bỏ sự tăng mật độ trung
+bình do co hộp. Nguyên tử vẫn có thể dịch chuyển, làm thành lỗ dày lên,
+đổi hình hoặc đóng lỗ cục bộ dù thể tích tổng không đổi.
+
+## 2. Thực thi và các lệnh LAMMPS thay đổi
+
+Dùng lại hai mẫu gyroid FCC Cu₅₀Ni₅₀ và thế EAM Onat–Durukanoğlu.
+Runner kiểm tra SHA-256 của thế và số nguyên tử trước khi chạy. Lệnh
+thực tế từ thư mục gốc:
+
+```sh
+.venv/bin/python scripts/run_simulations.py --fixed-box
+XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_fixed_box.py
+```
+
+[in.tensile_fixed_box](../lammps/in.tensile_fixed_box) giữ nguyên các
+lệnh `units metal`, `boundary p p p`, `pair_style eam/alloy` và cực
+tiểu hóa CG tối đa 500 vòng ở kích thước hộp ban đầu. Runner truyền
+`fixed_box_nvt_steps: 3000` vào biến `nvt_steps` cho input mới. Khối
+NPT đẳng hướng của input cũ đã được bỏ. Tạo vận tốc với seed 2026 như
+trước, rồi thực hiện:
+
+```lammps
+fix equilibrate all nvt temp ${temperature} ${temperature} 0.1
+run ${nvt_steps}
+unfix equilibrate
+reset_timestep 0
+variable lz0 equal $(lz:%.16g)
+fix tensile_thermostat all nvt temp ${temperature} ${temperature} 0.1
+fix stretch all deform 1 z erate ${strain_rate} units box remap x
+run ${tensile_steps}
+```
+
+`fix equilibrate` điều nhiệt ở 300 K trong 3000 bước (3 ps) với thời
+gian giảm chấn 0.1 ps. `unfix` kết thúc bộ tích phân trước khi đổi mốc
+bước và ghi ba cạnh tham chiếu, đều bằng 42.84 Å. Trong giai đoạn kéo,
+`fix tensile_thermostat ... nvt` thay cho `fix transverse ... npt`
+của input cũ. Nó tích phân và điều nhiệt nhưng không điều áp. Thể tích
+thay đổi do `fix deform` kéo trục z. `erate` dùng tốc độ biến dạng
+kỹ thuật 0.05 ps⁻¹, còn `remap x` biến đổi affine tọa độ theo hộp.
+Với 5000 bước và bước thời gian 0.001 ps, biến dạng z đạt 0.25.
+
+Giữ `Lx` và `Ly` cố định nghĩa là biến dạng ngang bằng 0, vật liệu
+không tự co ngang theo hiệu ứng Poisson. Ứng suất ngang có thể phát
+triển và độ dốc dọc trục là độ cứng biểu kiến dưới ràng buộc ngang.
+Trong dữ liệu lưu từ Milestone 2, bulk và gyroid cũ có điều khiển
+áp suất ngang với mục tiêu 0 bar và được phép đổi `Lx`, `Ly`.
+Các đường kéo giữa hai giao thức khác nhau cả về cấu hình đầu lẫn
+ràng buộc khi chịu tải.
+
+## 3. Kiểm tra trước khi kéo và quy ước phân tích
+
+Từ cấu hình bước 0, dựng đồ thị láng giềng tuần hoàn với bán kính
+3 Å và báo tỷ lệ nguyên tử trong cụm lớn nhất. Trên lưới 32³, tính
+khoảng cách tới nguyên tử gần nhất. Tỷ lệ điểm xa hơn 4 Å cho phép
+đối chiếu trực tiếp với Milestone 2. Dùng thêm ngưỡng 2.5 Å để
+nhận ra thay đổi ở lỗ nhỏ và hệ số Jaccard `|A ∩ B|/|A ∪ B|`,
+trong đó A và B là tập điểm vượt ngưỡng trước và sau cân bằng trên
+lưới tọa độ phân số. Đây là chỉ báo hình học phụ thuộc ngưỡng và
+độ phân giải, chưa đo trực tiếp độ rỗng liên tục hoặc liên thông
+của mạng lỗ. Mật độ tương đối trong bảng so sánh dùng cùng mẫu
+bulk ban đầu làm mẫu số cho cả hai giao thức.
+
+Dùng 0.5 ps cuối NVT để tính trung bình nhiệt độ, độ lệch chuẩn và
+ba thành phần áp suất. Cấu hình ngay trước khi kéo còn có nhiệt độ
+và áp suất tức thời ở bước 0. Áp suất âm tương ứng ứng suất kéo
+dương. Không loại ứng suất dư khỏi đường cong. Biến dạng và ứng suất
+vẫn tính theo `(Lz − Lz0)/Lz0` và `−Pzz/10000` (GPa), dùng toàn
+thể tích hộp tức thời. Dùng lại phép fit 0–2%, điều kiện R² ≥ 0.90,
+offset 0.2%, đỉnh lấy mẫu và cửa sổ chảy 20–25% của Milestone 2.
+Độ dốc trong trường hợp giữ ngang là độ cứng dọc trục biểu kiến.
+Cờ thay đổi hình học bật nếu cụm lớn nhất dưới 99%, Jaccard nhỏ
+hơn 0.5, khoảng cách cực đại tới nguyên tử gần nhất tăng trên 50%,
+hoặc tỷ lệ điểm xa hơn 4 Å giảm quá nửa với tỷ lệ ban đầu trên 0.1%. Khi đó giữ đường cong đo được và đánh N/A cho các
+cơ tính gán cho kiến trúc ban đầu.
+
+## 4. Kết quả cân bằng
+
+| Mẫu | Cạnh hộp NPT cũ → NVT mới (Å) | Mật độ NPT cũ → NVT mới (g/cm³) | Điểm cách nguyên tử >4 Å, đầu → NPT cũ → NVT mới | Jaccard 2.5 Å, NPT cũ → NVT mới | Khoảng cách cực đại, đầu → NPT cũ → NVT mới (Å) |
+|---|---:|---:|---:|---:|---:|
+| Gyroid 80% | 40.608 → 42.840 | 8.381 → 7.138 | 0.391% → 0% → 0.327% | 0.000 → 0.722 | 4.78 → 1.98 → 4.74 |
+| Gyroid 20% | 31.681 → 42.840 | 4.411 → 1.784 | 38.080% → 19.614% → 55.783% | 0.310 → 0.509 | 8.98 → 9.67 → 16.57 |
+
+Mật độ tương đối trước và sau NVT giữ nguyên ở 0.80006 và 0.19994.
+Nếu lấy khối lượng riêng bulk **ban đầu** làm mẫu số chung, hai giá
+trị sau NPT cũ là 0.93937 và 0.49436. Milestone 2 báo 0.96285 và
+0.50672 vì dùng bulk **sau NPT** làm mẫu số. Dùng cùng một mẫu số sẽ
+tránh quy một phần chênh lệch do bulk giãn nở cho gyroid.
+
+Cả hai mẫu giữ 100% nguyên tử trong cụm lớn nhất. Gyroid 80% giữ
+được phần lớn chỉ báo lỗ theo phép kiểm tra nhanh. Gyroid 20% vẫn
+liên thông nhưng vật liệu phân bố lại, với vùng rỗng lớn hơn đáng
+kể ở cùng thể tích. Hai kết quả cho thấy giữ hộp ngăn sự đặc hóa
+do thay đổi thể tích nhưng không bảo đảm giữ hình học bên trong.
+
+| Mẫu | Vòng CG | Thế năng sau CG (eV) | Nhiệt độ 0.5 ps cuối NVT (K, trung bình ± SD) | Pxx / Pyy / Pzz trung bình cuối NVT (bar) | Nhiệt độ bước 0 (K) | Pxx / Pyy / Pzz bước 0 (bar) |
+|---|---:|---:|---:|---:|---:|---:|
+| Gyroid 80% | 57 | −20766.73 | 299.40 ± 3.40 | −23621 / −22214 / −22308 | 301.82 | −24518 / −23327 / −23237 |
+| Gyroid 20% | 500 | −4094.74 | 316.38 ± 7.37 | −6044 / −4608 / −6205 | 307.81 | −6424 / −4119 / −5901 |
+
+CG của gyroid 80% dừng theo ngưỡng năng lượng, còn gyroid 20% chạm
+giới hạn vòng lặp. Mẫu 20% còn nóng hơn mục tiêu trong cửa sổ cuối,
+nên nhiệt độ ở một khung 307.81 K chưa đủ chứng minh cân bằng nhiệt.
+Ứng suất kéo dọc dư tức thời lúc bắt đầu kéo là +2.324 và +0.590 GPa.
+Trong quá trình kéo, áp suất ngang x/y trung bình của hai mẫu mới
+lần lượt là khoảng −54023/−53563 bar và −3530/−3011 bar. Điều này
+phù hợp với việc kích thước ngang bị ràng buộc thay vì áp suất ngang
+được điều khiển. Xem [bảng so sánh hình học và nhiệt–áp](../results/fixed_box/csv/geometry_comparison.csv).
+
+## 5. Kết quả kéo và giới hạn so sánh
+
+![Đường kéo cũ và mới, ghi rõ điều kiện ngang](../results/fixed_box/figures/stress_strain_comparison.png)
+
+Cả hai lần chạy mới xong 5000 bước ở biến dạng 0.25, giữ đủ 5530 và
+1382 nguyên tử. Mỗi đường có 251 điểm thermo và 21 khung quỹ đạo
+(bước 0, 250, …, 5000). Thời gian tổng trong log là 1 phút 28 giây
+và 17 giây. Không có lần dựng danh sách láng giềng nguy hiểm.
+Hai đường liền dùng kích thước ngang cố định. Nét đứt là dữ liệu áp
+suất ngang mục tiêu 0 bar của Milestone 2. Bulk được lấy từ dữ liệu
+cũ, không chạy lại.
+
+| Mẫu và điều kiện ngang | Độ dốc đầu (GPa) | Chảy offset (GPa) | UTS (GPa) | Ứng suất chảy 20–25% (GPa) | Mềm hóa |
+|---|---:|---:|---:|---:|---:|
+| Bulk cũ, áp suất mục tiêu 0 bar | 81.85 | 8.08 | 11.81 | 5.37 | 54.56% |
+| Gyroid 80% mới, hai cạnh ngang cố định | 82.29 | 4.87 | 8.98 | 6.11 | 31.99% |
+| Gyroid 20% mới, hai cạnh ngang cố định | N/A | N/A | N/A | N/A | N/A |
+
+Gyroid 80% mới đạt đỉnh 8.98 GPa tại biến dạng 0.141 và phép fit
+đầu có R² = 0.980. Độ dốc gần giá trị bulk nhưng hai thí nghiệm có
+ràng buộc ngang khác nhau, và mẫu mới có ứng suất dư đáng kể. Kết
+quả offset dựa trên đường fit có hệ số chặn và là ước lượng theo
+giao thức này. Gyroid 20% mới có R² = 0.005, nên phép fit và giá trị
+offset không có ý nghĩa. Đối với cấu hình **đã tái cấu trúc**, đỉnh
+quan sát là 0.698 GPa tại 0.041, trung bình cuối cửa sổ là 0.487 GPa
+và chênh lệch tương đối là 30.20%. Các đại lượng quan sát này giữ ở
+cột `observed_*`, không gán cho gyroid 20% ban đầu. Hai đỉnh cũ sau
+NPT lần lượt là 3.13 và 2.37 GPa. Sự khác biệt giữa các đường không
+thể quy riêng cho việc bảo toàn mật độ, do hình học, ứng suất dư và
+điều kiện ngang cùng thay đổi.
+
+Đây là hai lần chạy ngắn, mỗi mẫu một seed, không khảo sát hội tụ
+hoặc lặp lại. Ảnh chụp bước 0 và chỉ báo lỗ không chứng minh độ bền
+hình học theo thời gian. Xem [bảng cơ tính](../results/fixed_box/csv/mechanical_comparison.csv),
+[log](../results/fixed_box/logs) và [quỹ đạo nén](../results/fixed_box/trajectories)
+cho Milestone 3. Dữ liệu Milestone 2 được giữ nguyên.
