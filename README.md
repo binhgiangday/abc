@@ -41,3 +41,20 @@ See [mechanical properties](results/csv/mechanical_properties.csv),
 [Milestone 2 tutorial](report/step_by_step.md#milestone-2--mô-phỏng-kéo-và-cơ-tính).
 Each compressed trajectory contains sorted atom IDs, types, positions and box
 bounds for 21 frames, starting at the equilibrated configuration.
+
+## Milestone 2.1 — fixed-box gyroids
+
+Use the same models and potential as Milestone 2. This mode runs only
+`gyroid_80` and `gyroid_20` and writes to a separate directory.
+
+```sh
+.venv/bin/python scripts/run_simulations.py --fixed-box
+XDG_CACHE_HOME=/tmp/abc-cache MPLCONFIGDIR=/tmp/abc-mpl .venv/bin/python scripts/analyze_fixed_box.py
+```
+
+See the [geometry comparison](results/fixed_box/csv/geometry_comparison.csv),
+[mechanical table](results/fixed_box/csv/mechanical_comparison.csv),
+[stress–strain comparison](results/fixed_box/figures/stress_strain_comparison.png),
+and [trajectory archives](results/fixed_box/trajectories).
+The new gyroid runs hold the transverse dimensions fixed during tension.
+The archived bulk and gyroid runs instead target zero transverse pressure.

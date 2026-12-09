@@ -67,14 +67,19 @@ def read_frames(path, expected_steps, count, species):
     return initial
 
 
-def geometry(positions, box):
+def spatial_geometry(positions, box):
     tree = cKDTree(positions % box, boxsize=box)
     pairs = tree.query_pairs(3.0, output_type="ndarray")
     adjacency = coo_matrix((np.ones(len(pairs)), pairs.T), shape=(len(positions), len(positions)))
     _, labels = connected_components(adjacency, directed=False)
     grid = (np.indices((32, 32, 32)).reshape(3, -1).T + .5) / 32 * box
     distances = tree.query(grid)[0]
-    return np.bincount(labels).max() / len(positions), np.mean(distances > 4), distances.max()
+    return np.bincount(labels).max() / len(positions), distances
+
+
+def geometry(positions, box):
+    largest, distances = spatial_geometry(positions, box)
+    return largest, np.mean(distances > 4), distances.max()
 
 
 def properties(strain, stress):
@@ -131,6 +136,21 @@ def save_figure(figures, name, xlabel, ylabel, plot):
     plt.close(fig)
 
 
+def validate_stages(stages, ref, count, stage_lengths, interval, name):
+    if ref is None or not np.isfinite(ref).all() or np.any(ref <= 0):
+        raise ValueError(f"Invalid reference for {name}")
+    for stage in ("MINIMIZE", *stage_lengths):
+        values = stages[stage]
+        if not np.isfinite(values).all() or np.any(values[1] != count):
+            raise ValueError(f"Invalid {stage} thermo for {name}")
+        if stage in stage_lengths:
+            start = int(values[0, 0])
+            end = start + stage_lengths[stage]
+            expected = [start, *range((start // interval + 1) * interval, end, interval), end]
+            if not np.array_equal(values[0], expected):
+                raise ValueError(f"Missing {stage} samples for {name}")
+
+
 def main():
     config = yaml.safe_load((ROOT / "config.yaml").read_text())
     models = json.loads((ROOT / "results/models.json").read_text())
@@ -143,19 +163,7 @@ def main():
         count = model["atoms"]
         stage_lengths = {"NVT": config["nvt_steps"], "NPT": config["npt_steps"],
                          "TENSILE": config["tensile_steps"]}
-        if ref is None or not np.isfinite(ref).all() or np.any(ref <= 0):
-            raise ValueError(f"Invalid reference for {name}")
-        for stage in ("MINIMIZE", *stage_lengths):
-            values = stages[stage]
-            if not np.isfinite(values).all() or np.any(values[1] != count):
-                raise ValueError(f"Invalid {stage} thermo for {name}")
-            if stage in stage_lengths:
-                start = int(values[0, 0])
-                end = start + stage_lengths[stage]
-                interval = config["thermo_every"]
-                expected = [start, *range((start // interval + 1) * interval, end, interval), end]
-                if not np.array_equal(values[0], expected):
-                    raise ValueError(f"Missing {stage} samples for {name}")
+        validate_stages(stages, ref, count, stage_lengths, config["thermo_every"], name)
         tensile = stages["TENSILE"]
         if not np.allclose(tensile[8:11, 0], ref, rtol=1e-10):
             raise ValueError(f"Tensile origin does not match equilibrated box for {name}")
